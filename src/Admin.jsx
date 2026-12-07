@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
-const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD// <-- غير كلمة المرور من هنا
+const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD // <-- غير كلمة المرور من هنا
+const IMGBB_KEY = '64e355ca96792b7ab41350d5bbe25717'
 
 export default function Admin() {
   const [isLogin, setIsLogin] = useState(localStorage.getItem('admin_login') === 'yes')
@@ -8,6 +9,7 @@ export default function Admin() {
   const [products, setProducts] = useState([])
   const [orders, setOrders] = useState([])
   const [form, setForm] = useState({ name: '', description: '', price: '', category: '', stock: '', image: '' })
+  const [uploading, setUploading] = useState(false)
 
   const load = async () => {
     const res = await fetch('https://my-store-api-production-39b28de6.up.railway.app/api/products')
@@ -24,6 +26,31 @@ export default function Admin() {
     } else alert('كلمة المرور غلط ❌')
   }
   const logout = () => { localStorage.removeItem('admin_login'); setIsLogin(false); setPassword('') }
+
+  // رفع الصورة مباشرة من الجوال / الجهاز إلى ImgBB
+  const handleImageUpload = async (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+    setUploading(true)
+    try {
+      const formData = new FormData()
+      formData.append('image', file)
+      const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_KEY}`, {
+        method: 'POST',
+        body: formData
+      })
+      const data = await res.json()
+      if (data.success) {
+        setForm(prev => ({ ...prev, image: data.data.url }))
+        alert('تم رفع الصورة بنجاح ✅')
+      } else {
+        alert('فشل رفع الصورة، حاول مرة ثانية')
+      }
+    } catch {
+      alert('في خطأ في الرفع، تأكد من النت')
+    }
+    setUploading(false)
+  }
 
   // شاشة الدخول
   if (!isLogin) {
@@ -43,6 +70,7 @@ export default function Admin() {
 
   const addProduct = async (e) => {
     e.preventDefault()
+    if (!form.image) return alert('ارفع صورة المنتج أولاً 📷')
     const res = await fetch('https://my-store-api-production-39b28de6.up.railway.app/api/products', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({ name: form.name, description: form.description || 'بدون وصف', price: Number(form.price), category: form.category || 'عام', stock: Number(form.stock) || 0, image: form.image || null })
@@ -50,6 +78,7 @@ export default function Admin() {
     if (!res.ok) return alert('في خطأ')
     setForm({ name: '', description: '', price: '', category: '', stock: '', image: '' })
     load()
+    alert('تمت إضافة المنتج ✅')
   }
   const deleteProduct = async (id) => { if (!confirm('تحذف المنتج؟')) return; await fetch(`https://my-store-api-production-39b28de6.up.railway.app/api/products/${id}`, { method: 'DELETE' }); load() }
 
@@ -63,13 +92,30 @@ export default function Admin() {
         <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
           <div style={{ background: '#1a1a1a', padding: 20, borderRadius: 16, flex: 1, border: '1px solid #2a2a2a', textAlign: 'center' }}><div style={{ fontSize: 28 }}>📦</div><b>{products.length} منتج</b></div>
           <div style={{ background: '#1a1a1a', padding: 20, borderRadius: 16, flex: 1, border: '1px solid #2a2a2a', textAlign: 'center' }}><div style={{ fontSize: 28 }}>🛒</div><b>{orders.length} طلب</b></div>
-          <div style={{ background: '#1a1a1a', padding: 20, borderRadius: 16, flex: 1, border: '1px solid #2a2a2a', textAlign: 'center' }}><div style={{ fontSize: 28 }}>💰</div><b>{orders.reduce((s, o) => s + Number(o.total), 0)} ر.س مبيعات</b></div>
+          <div style={{ background: '#1a1a1a', padding: 20, borderRadius: 16, flex: 1, border: '1px solid #2a2a2a', textAlign: 'center' }}><div style={{ fontSize: 28 }}>💰</div><b>{orders.reduce((s, o) => s + Number(o.total), 0)} ر.ي مبيعات</b></div>
         </div>
 
         <form onSubmit={addProduct} style={{ background: '#1a1a1a', padding: 20, borderRadius: 16, display: 'grid', gap: 10, border: '1px solid #2a2a2a' }}>
           <h3 style={{ margin: 0 }}>➕ إضافة منتج جديد</h3>
-          {['name', 'price', 'category', 'stock', 'image', 'description'].map(k => (
-            <input key={k} placeholder={{ name: 'اسم المنتج', price: 'السعر', category: 'التصنيف', stock: 'المخزون', image: 'رابط الصورة', description: 'الوصف' }[k]} value={form[k]} onChange={e => setForm({ ...form, [k]: e.target.value })} required={k === 'name' || k === 'price'} style={{ padding: 11, borderRadius: 10, border: '1px solid #333', background: '#222', color: '#fff' }} />
+
+          {/* زر رفع الصورة مباشرة - بدال خانة رابط الصورة */}
+          <div>
+            <label style={{ display: 'block', textAlign: 'center', background: uploading ? '#333' : '#25D366', color: '#fff', padding: 14, borderRadius: 10, cursor: 'pointer', fontWeight: 'bold' }}>
+              {uploading ? '⏳ جاري رفع الصورة...' : '📷 اختر صورة من جوالك / جهازك'}
+              <input type="file" accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} />
+            </label>
+            {form.image && (
+              <div style={{ marginTop: 10, textAlign: 'center' }}>
+                <img src={form.image} style={{ width: 150, height: 150, objectFit: 'cover', borderRadius: 12, border: '2px solid #c9a227' }} />
+                <p style={{ color: '#4caf50', fontSize: 12, margin: '6px 0 0' }}>✅ تم رفع الصورة بنجاح</p>
+              </div>
+            )}
+            {/* اذا حبيت تلصق رابط يدوياً، تقدر من هنا */}
+            <input placeholder="أو الصق رابط صورة هنا اذا حبيت" value={form.image} onChange={e => setForm({ ...form, image: e.target.value })} style={{ padding: 11, borderRadius: 10, border: '1px solid #333', background: '#222', color: '#fff', width: '100%', boxSizing: 'border-box', marginTop: 10 }} />
+          </div>
+
+          {['name', 'price', 'category', 'stock', 'description'].map(k => (
+            <input key={k} placeholder={{ name: 'اسم المنتج', price: 'السعر - رقم بس', category: 'التصنيف', stock: 'المخزون', description: 'الوصف' }[k]} value={form[k]} onChange={e => setForm({ ...form, [k]: e.target.value })} required={k === 'name' || k === 'price'} style={{ padding: 11, borderRadius: 10, border: '1px solid #333', background: '#222', color: '#fff' }} />
           ))}
           <button style={{ background: '#c9a227', color: '#000', padding: 12, border: 'none', borderRadius: 10, fontWeight: 'bold', cursor: 'pointer' }}>إضافة المنتج ✅</button>
         </form>
@@ -79,8 +125,8 @@ export default function Admin() {
         {orders.map(o => (
           <div key={o.id} style={{ background: '#1a1a1a', padding: 16, borderRadius: 14, marginBottom: 10, border: '1px solid #2a2a2a' }}>
             <b>طلب #{o.id} - {o.customer_name}</b> <span style={{ float: 'left', background: '#c9a227', color: '#000', padding: '3px 10px', borderRadius: 20, fontSize: 12 }}>{o.status}</span>
-            <div style={{ color: '#aaa', fontSize: 13, marginTop: 6 }}>📞 {o.phone} | 💰 {o.total} ر.س | 🕒 {new Date(o.created_at).toLocaleString('ar')}</div>
-            <div style={{ marginTop: 8, background: '#222', padding: 10, borderRadius: 10, fontSize: 13 }}>{o.items?.map((it, idx) => <div key={idx}>- {it.name} × {it.qty} = {it.price * it.qty} ر.س</div>)}</div>
+            <div style={{ color: '#aaa', fontSize: 13, marginTop: 6 }}>📞 {o.phone} | 💰 {o.total} ر.ي | 🕒 {new Date(o.created_at).toLocaleString('ar')} | 💳 {o.payment_method === 'amjad' ? 'بنك أمجاد' : o.payment_method === 'kuraimi' ? 'الكريمي' : o.payment_method === 'cod' ? 'عند الاستلام' : o.payment_method || ''}</div>
+            <div style={{ marginTop: 8, background: '#222', padding: 10, borderRadius: 10, fontSize: 13 }}>{o.items?.map((it, idx) => <div key={idx}>- {it.name} × {it.qty} = {it.price * it.qty} ر.ي</div>)}</div>
           </div>
         ))}
 
@@ -88,7 +134,7 @@ export default function Admin() {
         {products.map(p => (
           <div key={p.id} style={{ display: 'flex', gap: 10, alignItems: 'center', background: '#1a1a1a', padding: 12, borderRadius: 12, marginBottom: 8 }}>
             <img src={p.image || 'https://via.placeholder.com/80'} style={{ width: 55, height: 55, objectFit: 'cover', borderRadius: 10 }} />
-            <div style={{ flex: 1 }}><b>{p.name}</b><div style={{ color: '#aaa', fontSize: 13 }}>{p.price} ر.س - {p.category}</div></div>
+            <div style={{ flex: 1 }}><b>{p.name}</b><div style={{ color: '#aaa', fontSize: 13 }}>{p.price} ر.ي - {p.category}</div></div>
             <button onClick={() => deleteProduct(p.id)} style={{ background: '#ff5252', color: '#fff', border: 'none', padding: '8px 14px', borderRadius: 8 }}>حذف</button>
           </div>
         ))}
