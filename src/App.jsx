@@ -9,7 +9,7 @@ export default function App() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('الكل')
 
-  useEffect(() => { fetch('http://127.0.0.1:8000/api/products').then(r => r.json()).then(setProducts) }, [])
+  useEffect(() => { fetch('https://my-store-api-production-39b28de6.up.railway.app/api/products').then(r => r.json()).then(setProducts) }, [])
   useEffect(() => { localStorage.setItem('cart', JSON.stringify(cart)) }, [cart])
 
   const addToCart = (p) => {
@@ -24,7 +24,7 @@ export default function App() {
   const checkout = async () => {
     if (!customerName || !phone) return alert('اكتب اسمك ورقم جوالك')
     if (!cart.length) return alert('السلة فاضية')
-    const res = await fetch('http://127.0.0.1:8000/api/orders', {
+    const res = await fetch('https://my-store-api-production-39b28de6.up.railway.app/api/orders', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({ customer_name: customerName, phone, total, items: cart.map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty })) })
     })

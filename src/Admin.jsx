@@ -10,9 +10,9 @@ export default function Admin() {
   const [form, setForm] = useState({ name: '', description: '', price: '', category: '', stock: '', image: '' })
 
   const load = async () => {
-    const res = await fetch('http://127.0.0.1:8000/api/products')
+    const res = await fetch('https://my-store-api-production-39b28de6.up.railway.app/api/products')
     setProducts(await res.json())
-    const res2 = await fetch('http://127.0.0.1:8000/api/orders')
+    const res2 = await fetch('https://my-store-api-production-39b28de6.up.railway.app/api/orders')
     if (res2.ok) setOrders(await res2.json())
   }
   useEffect(() => { if (isLogin) load() }, [isLogin])
@@ -43,7 +43,7 @@ export default function Admin() {
 
   const addProduct = async (e) => {
     e.preventDefault()
-    const res = await fetch('http://127.0.0.1:8000/api/products', {
+    const res = await fetch('https://my-store-api-production-39b28de6.up.railway.app/api/products', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({ name: form.name, description: form.description || 'بدون وصف', price: Number(form.price), category: form.category || 'عام', stock: Number(form.stock) || 0, image: form.image || null })
     })
@@ -51,7 +51,7 @@ export default function Admin() {
     setForm({ name: '', description: '', price: '', category: '', stock: '', image: '' })
     load()
   }
-  const deleteProduct = async (id) => { if (!confirm('تحذف المنتج؟')) return; await fetch(`http://127.0.0.1:8000/api/products/${id}`, { method: 'DELETE' }); load() }
+  const deleteProduct = async (id) => { if (!confirm('تحذف المنتج؟')) return; await fetch(`https://my-store-api-production-39b28de6.up.railway.app/api/products/${id}`, { method: 'DELETE' }); load() }
 
   return (
     <div style={{ direction: 'rtl', fontFamily: 'Tahoma', background: '#0f0f0f', minHeight: '100vh', color: '#fff', padding: 20 }}>
